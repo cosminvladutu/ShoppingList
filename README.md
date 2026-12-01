@@ -90,3 +90,23 @@ dotnet test
 - Test names follow `When_Action_Expect_Result` (e.g. `When_CreatingListWithEmptyName_Expect_ValidationError`).
 - Plain xUnit `Assert` is used instead of an assertion library such as Shouldly, purely for simplicity.
 - Some tests have assertions, then another action (Act), then more assertions. This is not recommended for production code. It is kept here for simplicity and only to demonstrate something completely different.
+
+## Going further: DDD
+
+This demo deliberately does not take a DDD approach, **for simplicity**. The handlers load and change the in-memory entities directly through the store, and the saving happens inside the handler. That is fine for a demo about MCP, but it mixes business rules and persistence in one place.
+
+If you want to go in that direction, this is what I would recommend:
+
+- **Domain model:** a `ShoppingList` aggregate root with `ShoppingItem` as a child entity, only reachable through the root. Value objects like `ListName`, `ItemName` and `Quantity` enforce the invariants, and the aggregate exposes behaviour (`Rename`, `AddItem`, `SetItemBought`...) with private setters.
+- **Persistence:** an `IShoppingListRepository` that only deals in aggregates, and an `IUnitOfWork` as the single place where saving happens.
+- **Handlers never save:** a command handler loads the aggregate, calls one domain method and returns a `Result`. A decorator around every command handler commits on success, so REST and MCP get the same behaviour for free.
+- **Queries stay CQS:** they use a read-only store that returns DTOs directly and never load aggregates.
+- **Vertical slices stay as they are.**
+
+### Two decisions to make
+
+**Domain events.** You can dispatch them in-process after the commit (for example `ItemBought` updating a projection), which shows the full pattern but adds a dispatcher and more code. Or you can raise them on the aggregate and not consume them yet, which is simpler and lets you add the dispatcher later. The cost is that the events look unused for now.
+
+**Ids.** Strongly typed ids (`ListId`, `ItemId`) give compile-time safety, so you can't pass an item id where a list id is expected, but they need mapping at the REST, MCP and DTO boundaries. Plain `Guid` means less code and nothing to convert, but no protection against mixing them up.
+
+My recommendation for a real DDD setup is dispatched events and strongly typed ids. For a demo, the simpler options are enough. The important thing is to know what you are building and why.
