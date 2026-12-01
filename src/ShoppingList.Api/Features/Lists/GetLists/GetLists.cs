@@ -13,7 +13,7 @@ public sealed class GetListsHandler(InMemoryShoppingListStore store)
 {
     public ValueTask<Result<IReadOnlyList<ShoppingListSummaryDto>>> HandleAsync(GetListsQuery query, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ShoppingListSummaryDto> lists = store.Read(all => all.Select(l => l.ToSummaryDto()).ToList());
+        List<ShoppingListSummaryDto> lists = store.Read<List<ShoppingListSummaryDto>>(all => [with(capacity: all.Count), .. all.Select(l => l.ToSummaryDto())]);
         return ValueTask.FromResult<Result<IReadOnlyList<ShoppingListSummaryDto>>>(Result<IReadOnlyList<ShoppingListSummaryDto>>.Success(lists));
     }
 }

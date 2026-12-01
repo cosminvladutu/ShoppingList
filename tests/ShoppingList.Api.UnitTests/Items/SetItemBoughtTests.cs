@@ -13,7 +13,7 @@ public sealed class SetItemBoughtTests
         var list = await TestData.CreateListAsync(store);
         var item = await TestData.AddItemAsync(store, list.Id);
         var result = await new SetItemBoughtHandler(store).HandleAsync(new SetItemBoughtCommand(list.Id, item.Id, true), CancellationToken.None);
-        var updated = (await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Value.Items.Single();
+        var updated = (await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Data.Items.Single();
         Assert.True(result.IsSuccess);
         Assert.True(updated.IsBought);
     }
@@ -22,7 +22,7 @@ public sealed class SetItemBoughtTests
     {
         var result = await new SetItemBoughtHandler(new InMemoryShoppingListStore()).HandleAsync(new SetItemBoughtCommand(Guid.NewGuid(), Guid.NewGuid(), true), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
     [Fact]
     public async Task When_SettingMissingItem_Expect_NotFound()
@@ -31,6 +31,6 @@ public sealed class SetItemBoughtTests
         var list = await TestData.CreateListAsync(store);
         var result = await new SetItemBoughtHandler(store).HandleAsync(new SetItemBoughtCommand(list.Id, Guid.NewGuid(), true), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
 }

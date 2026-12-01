@@ -13,16 +13,16 @@ public sealed class GetListByIdTests
         var item = await TestData.AddItemAsync(store, list.Id, "Apples", 3);
         var result = await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None);
         Assert.True(result.IsSuccess);
-        Assert.Equal(list.Id, result.Value.Id);
-        Assert.Equal("Groceries", result.Value.Name);
-        Assert.Equal(item, Assert.Single(result.Value.Items));
+        Assert.Equal(list.Id, result.Data.Id);
+        Assert.Equal("Groceries", result.Data.Name);
+        Assert.Equal(item, Assert.Single(result.Data.Items));
     }
     [Fact]
     public async Task When_GettingMissingList_Expect_NotFound()
     {
         var result = await new GetListByIdHandler(new InMemoryShoppingListStore()).HandleAsync(new GetListByIdQuery(Guid.NewGuid()), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
     [Fact]
     public async Task When_GettingList_Expect_StoreUnchanged()
@@ -31,8 +31,8 @@ public sealed class GetListByIdTests
         var list = await TestData.CreateListAsync(store);
         await TestData.AddItemAsync(store, list.Id);
         var handler = new GetListByIdHandler(store);
-        var before = (await handler.HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Value;
-        var after = (await handler.HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Value;
+        var before = (await handler.HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Data;
+        var after = (await handler.HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Data;
         Assert.Equal(before.Id, after.Id);
         Assert.Equal(before.Name, after.Name);
         Assert.Equal(before.Items, after.Items);

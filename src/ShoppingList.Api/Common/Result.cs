@@ -1,57 +1,40 @@
 namespace ShoppingList.Api.Common;
 
-public enum ErrorKind
+// C# 15 closed hierarchy: the compiler knows every possible error, so switches need no default arm.
+public closed record Error(string Message)
 {
-    NotFound,
-    Validation
+    public static Error NotFound(string message) => new NotFoundError(message);
+
+    public static Error Validation(string message) => new ValidationError(message);
 }
 
-public sealed record Error(ErrorKind Kind, string Message)
-{
-    public static Error NotFound(string message) => new(ErrorKind.NotFound, message);
+public sealed record NotFoundError(string Message) : Error(Message);
 
-    public static Error Validation(string message) => new(ErrorKind.Validation, message);
+public sealed record ValidationError(string Message) : Error(Message);
+
+public readonly record struct Unit;
+
+// C# 15 union types: a result is either a value or an error, and converts implicitly from both.
+public union Result(Unit, Error)
+{
+    public bool IsSuccess => Value is Unit;
+
+    public Error Error => Value as Error ?? throw new InvalidOperationException("A successful result has no error.");
+
+    public static Result Success() => new Unit();
+
+    public static Result Failure(Error error) => error;
 }
 
-public sealed class Result
+public union Result<T>(T, Error)
 {
-    private readonly Error? _error;
+    public bool IsSuccess => Value is T;
 
-    private Result(Error? error) => _error = error;
+    public T Data => Value is T data ? data : throw new InvalidOperationException("A failed result has no value.");
 
-    public bool IsSuccess => _error is null;
+    public Error Error => Value as Error ?? throw new InvalidOperationException("A successful result has no error.");
 
-    public Error Error => _error ?? throw new InvalidOperationException("A successful result has no error.");
+    public static Result<T> Success(T data) => data;
 
-    public static Result Success() => new(null);
-
-    public static Result Failure(Error error) => new(error);
-
-    public static implicit operator Result(Error error) => Failure(error);
-}
-
-public sealed class Result<T>
-{
-    private readonly T? _value;
-    private readonly Error? _error;
-
-    private Result(T? value, Error? error)
-    {
-        _value = value;
-        _error = error;
-    }
-
-    public bool IsSuccess => _error is null;
-
-    public T Value => IsSuccess ? _value! : throw new InvalidOperationException("A failed result has no value.");
-
-    public Error Error => _error ?? throw new InvalidOperationException("A successful result has no error.");
-
-    public static Result<T> Success(T value) => new(value, null);
-
-    public static Result<T> Failure(Error error) => new(default, error);
-
-    public static implicit operator Result<T>(T value) => Success(value);
-
-    public static implicit operator Result<T>(Error error) => Failure(error);
+    public static Result<T> Failure(Error error) => error;
 }

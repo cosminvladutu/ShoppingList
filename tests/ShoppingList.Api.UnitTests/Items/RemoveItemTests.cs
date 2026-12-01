@@ -13,7 +13,7 @@ public sealed class RemoveItemTests
         var list = await TestData.CreateListAsync(store);
         var item = await TestData.AddItemAsync(store, list.Id);
         var result = await new RemoveItemHandler(store).HandleAsync(new RemoveItemCommand(list.Id, item.Id), CancellationToken.None);
-        var remaining = (await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Value.Items;
+        var remaining = (await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None)).Data.Items;
         Assert.True(result.IsSuccess);
         Assert.Empty(remaining);
     }
@@ -22,7 +22,7 @@ public sealed class RemoveItemTests
     {
         var result = await new RemoveItemHandler(new InMemoryShoppingListStore()).HandleAsync(new RemoveItemCommand(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
     [Fact]
     public async Task When_RemovingMissingItem_Expect_NotFound()
@@ -31,6 +31,6 @@ public sealed class RemoveItemTests
         var list = await TestData.CreateListAsync(store);
         var result = await new RemoveItemHandler(store).HandleAsync(new RemoveItemCommand(list.Id, Guid.NewGuid()), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
 }

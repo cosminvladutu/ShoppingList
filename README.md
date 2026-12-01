@@ -43,8 +43,6 @@ tests/
 Architecture notes:
 - **CQS**: queries never mutate; commands return only a result or the created DTO.
 - **Vertical slices**: each feature folder holds everything for that use case, including its REST endpoint and MCP tool.
-- Tests are named `When_Action_Expect_Result`.
-
 ## Run
 
 Requires the .NET 11 SDK.
@@ -85,11 +83,29 @@ Example client config (VS Code `mcp.json`):
 dotnet test
 ```
 
+The `global.json` in the root switches `dotnet test` to the Microsoft.Testing.Platform runner, which xUnit v3 needs on the .NET 11 SDK. Without it, `dotnet test` fails on this setup.
+
 ### Test conventions
 
 - Test names follow `When_Action_Expect_Result` (e.g. `When_CreatingListWithEmptyName_Expect_ValidationError`).
 - Plain xUnit `Assert` is used instead of an assertion library such as Shouldly, purely for simplicity.
 - Some tests have assertions, then another action (Act), then more assertions. This is not recommended for production code. It is kept here for simplicity and only to demonstrate something completely different.
+
+## C# 15 features
+
+I used a few C# 15 features in this demo. Some of them might feel a bit unnatural here, and I know that. The reality is that I wanted to try them out. Not every feature needs a perfect use case to be worth experimenting with.
+
+### Closed hierarchy
+
+`Error` is a `closed` record with two subtypes, `NotFoundError` and `ValidationError`. Because the compiler knows every possible subtype, the `switch` that maps an error to an HTTP status code needs no default arm. If someone adds a third error type, the compiler tells them where the switch must change instead of silently falling into a catch-all. Before, this was an `ErrorKind` enum with a `_` arm.
+
+### Union types
+
+`Result` and `Result<T>` are `union` types: a result is either a value or an `Error`, and it converts implicitly from both, so a handler can just `return data;` or `return Error.NotFound(...)`. This replaced two hand-written classes with private fields and implicit operators. The catch is that the union already has its own `Value` member, so the typed accessor is called `Data`, which reads a bit less naturally than `Value`.
+
+### Collection expression arguments
+
+`GetLists` builds its result with `[with(capacity: all.Count), .. all.Select(...)]`, which sets the list capacity up front so it doesn't grow while being filled. Honestly, this is the least natural one: for a handful of shopping lists the difference is nothing, and the old `.ToList()` was just as readable. It is here because the feature exists, and it needs an explicit type (`List<T>`) because the expression has no natural type there.
 
 ## Going further: DDD
 
@@ -110,3 +126,7 @@ If you want to go in that direction, this is what I would recommend:
 **Ids.** Strongly typed ids (`ListId`, `ItemId`) give compile-time safety, so you can't pass an item id where a list id is expected, but they need mapping at the REST, MCP and DTO boundaries. Plain `Guid` means less code and nothing to convert, but no protection against mixing them up.
 
 My recommendation for a real DDD setup is dispatched events and strongly typed ids. For a demo, the simpler options are enough. The important thing is to know what you are building and why.
+
+## What this demo is not
+
+This is a demo, so some things were left out on purpose: the data is in memory, and there is no authentication on the REST endpoints or on `/mcp`. Treat it as a starting point for experiments, not as production code.

@@ -6,10 +6,10 @@ public static class ResultExtensions
 {
     extension(Error error)
     {
-        public IResult ToProblem() => error.Kind switch
+        public IResult ToProblem() => error switch
         {
-            ErrorKind.NotFound => Results.Problem(detail: error.Message, statusCode: StatusCodes.Status404NotFound, title: "Not Found"),
-            _ => Results.Problem(detail: error.Message, statusCode: StatusCodes.Status400BadRequest, title: "Validation failed")
+            NotFoundError => Results.Problem(detail: error.Message, statusCode: StatusCodes.Status404NotFound, title: "Not Found"),
+            ValidationError => Results.Problem(detail: error.Message, statusCode: StatusCodes.Status400BadRequest, title: "Validation failed")
         };
     }
 
@@ -28,9 +28,9 @@ public static class ResultExtensions
 
     extension<T>(Result<T> result)
     {
-        public IResult ToHttp(Func<T, IResult> onSuccess) => result.IsSuccess ? onSuccess(result.Value) : result.Error.ToProblem();
+        public IResult ToHttp(Func<T, IResult> onSuccess) => result.IsSuccess ? onSuccess(result.Data) : result.Error.ToProblem();
 
         public T GetValueOrThrow() =>
-            result.IsSuccess ? result.Value : throw new McpException(result.Error.Message);
+            result.IsSuccess ? result.Data : throw new McpException(result.Error.Message);
     }
 }

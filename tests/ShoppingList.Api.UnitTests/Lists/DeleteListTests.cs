@@ -16,13 +16,13 @@ public sealed class DeleteListTests
         var lookup = await new GetListByIdHandler(store).HandleAsync(new GetListByIdQuery(list.Id), CancellationToken.None);
         Assert.True(result.IsSuccess);
         Assert.False(lookup.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, lookup.Error.Kind);
+        Assert.IsType<NotFoundError>(lookup.Error);
     }
     [Fact]
     public async Task When_DeletingMissingList_Expect_NotFound()
     {
         var result = await new DeleteListHandler(new InMemoryShoppingListStore()).HandleAsync(new DeleteListCommand(Guid.NewGuid()), CancellationToken.None);
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
+        Assert.IsType<NotFoundError>(result.Error);
     }
 }

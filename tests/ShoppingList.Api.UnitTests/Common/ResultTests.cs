@@ -8,7 +8,7 @@ public sealed class ResultTests
     {
         var result = Result<int>.Success(42);
         Assert.True(result.IsSuccess);
-        Assert.Equal(42, result.Value);
+        Assert.Equal(42, result.Data);
         Assert.Throws<InvalidOperationException>(() => _ = result.Error);
     }
     [Fact]
@@ -18,7 +18,7 @@ public sealed class ResultTests
         var result = Result<int>.Failure(error);
         Assert.False(result.IsSuccess);
         Assert.Equal(error, result.Error);
-        Assert.Throws<InvalidOperationException>(() => _ = result.Value);
+        Assert.Throws<InvalidOperationException>(() => _ = result.Data);
     }
     [Fact]
     public void When_CreatingNonGenericSuccessfulResult_Expect_SuccessWithoutError()
