@@ -1,0 +1,100 @@
+@page "/"
+@inject ShoppingListApiClient Api
+
+<PageTitle>Shopping lists</PageTitle>
+<h1>Shopping lists</h1>
+
+<ErrorBanner Message="@error" OnDismiss="() => error = null" />
+
+<form class="row" @onsubmit="CreateAsync">
+    <input @bind="newName" placeholder="New list name" aria-label="New list name" />
+    <button type="submit">Create</button>
+</form>
+
+@if (lists is null)
+{
+    <p>Loading…</p>
+}
+else if (lists.Count == 0)
+{
+    <p class="muted">No lists yet. Create one above.</p>
+}
+else
+{
+    <ul class="cards">
+        @foreach (var list in lists)
+        {
+            <li @key="list.Id">
+                @if (editingId == list.Id)
+                {
+                    <form class="row" @onsubmit="RenameAsync">
+                        <input @bind="editName" aria-label="List name" />
+                        <button type="submit">Save</button>
+                        <button type="button" class="secondary" @onclick="() => editingId = null">Cancel</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="grow" href="/lists/@list.Id">
+                        <strong>@list.Name</strong>
+                        <span class="muted">@list.BoughtCount / @list.ItemCount bought</span>
+                    </a>
+                    <button class="secondary" @onclick="() => StartEdit(list)">Rename</button>
+                    <button class="danger" @onclick="() => DeleteAsync(list)">Delete</button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<ShoppingListSummaryDto>? lists;
+    private string? error;
+    private string newName = "";
+    private Guid? editingId;
+    private string editName = "";
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync() => lists = [.. await Api.GetListsAsync()];
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            error = null;
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            lists ??= [];
+        }
+    }
+
+    private Task CreateAsync() => RunAsync(async () =>
+    {
+        await Api.CreateListAsync(newName.Trim());
+        newName = "";
+        await LoadAsync();
+    });
+
+    private void StartEdit(ShoppingListSummaryDto list)
+    {
+        editingId = list.Id;
+        editName = list.Name;
+    }
+
+    private Task RenameAsync() => RunAsync(async () =>
+    {
+        await Api.RenameListAsync(editingId!.Value, editName.Trim());
+        editingId = null;
+        await LoadAsync();
+    });
+
+    private Task DeleteAsync(ShoppingListSummaryDto list) => RunAsync(async () =>
+    {
+        await Api.DeleteListAsync(list.Id);
+        await LoadAsync();
+    });
+}

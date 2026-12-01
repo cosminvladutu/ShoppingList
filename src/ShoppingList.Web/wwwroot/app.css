@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; line-height: 1.5; }
+.top { padding: .75rem 1.5rem; background: #2d6a4f; }
+.brand { color: #fff; font-weight: 600; text-decoration: none; font-size: 1.2rem; }
+main { max-width: 42rem; margin: 0 auto; padding: 1rem 1.5rem; }
+footer { max-width: 42rem; margin: 2rem auto; padding: 1rem 1.5rem; font-size: .85rem; opacity: .7; border-top: 1px solid #8884; }
+.row { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; }
+.row input[type=number] { width: 5rem; }
+.grow { flex: 1; }
+.muted { opacity: .65; font-size: .9rem; margin-left: .5rem; }
+.cards { list-style: none; padding: 0; margin: 0; }
+.cards li { display: flex; gap: .5rem; align-items: center; padding: .6rem .75rem; border: 1px solid #8884; border-radius: .5rem; margin-bottom: .5rem; }
+.cards a { text-decoration: none; color: inherit; }
+.bought { text-decoration: line-through; opacity: .6; }
+input { padding: .4rem .6rem; border: 1px solid #8887; border-radius: .35rem; font: inherit; }
+button { padding: .4rem .8rem; border: 0; border-radius: .35rem; background: #2d6a4f; color: #fff; font: inherit; cursor: pointer; }
+button.secondary { background: #6c757d; }
+button.danger { background: #b02a37; }
+.error { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .8rem; margin: 1rem 0; border-radius: .4rem; background: #f8d7da; color: #58151c; }

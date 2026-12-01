@@ -1,0 +1,125 @@
+@page "/lists/{Id:guid}"
+@inject ShoppingListApiClient Api
+
+<PageTitle>@(list?.Name ?? "List")</PageTitle>
+<p><a href="/">← All lists</a></p>
+
+<ErrorBanner Message="@error" OnDismiss="() => error = null" />
+
+@if (list is null)
+{
+    @if (!notFound)
+    {
+        <p>Loading…</p>
+    }
+}
+else
+{
+    <h1>@list.Name</h1>
+
+    <form class="row" @onsubmit="AddAsync">
+        <input class="grow" @bind="newName" placeholder="Item name" aria-label="Item name" />
+        <input type="number" min="1" @bind="newQuantity" aria-label="Quantity" />
+        <button type="submit">Add</button>
+    </form>
+
+    @if (list.Items.Count == 0)
+    {
+        <p class="muted">No items yet.</p>
+    }
+    else
+    {
+        <ul class="cards">
+            @foreach (var item in list.Items)
+            {
+                <li @key="item.Id">
+                    @if (editingId == item.Id)
+                    {
+                        <form class="row grow" @onsubmit="SaveAsync">
+                            <input class="grow" @bind="editName" aria-label="Item name" />
+                            <input type="number" min="1" @bind="editQuantity" aria-label="Quantity" />
+                            <button type="submit">Save</button>
+                            <button type="button" class="secondary" @onclick="() => editingId = null">Cancel</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <input type="checkbox" checked="@item.IsBought" aria-label="Bought"
+                               @onchange="e => ToggleAsync(item, (bool)e.Value!)" />
+                        <span class="grow @(item.IsBought ? "bought" : null)">@item.Name <span class="muted">× @item.Quantity</span></span>
+                        <button class="secondary" @onclick="() => StartEdit(item)">Edit</button>
+                        <button class="danger" @onclick="() => RemoveAsync(item)">Remove</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ShoppingListDto? list;
+    private string? error;
+    private bool notFound;
+    private string newName = "";
+    private int newQuantity = 1;
+    private Guid? editingId;
+    private string editName = "";
+    private int editQuantity = 1;
+
+    protected override Task OnParametersSetAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync()
+    {
+        list = await Api.GetListAsync(Id);
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            error = null;
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            error = ex.Message;
+            notFound = list is null;
+        }
+    }
+
+    private Task AddAsync() => RunAsync(async () =>
+    {
+        await Api.AddItemAsync(Id, newName.Trim(), newQuantity);
+        newName = "";
+        newQuantity = 1;
+        await LoadAsync();
+    });
+
+    private void StartEdit(ShoppingItemDto item)
+    {
+        editingId = item.Id;
+        editName = item.Name;
+        editQuantity = item.Quantity;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await Api.UpdateItemAsync(Id, editingId!.Value, editName.Trim(), editQuantity);
+        editingId = null;
+        await LoadAsync();
+    });
+
+    private Task ToggleAsync(ShoppingItemDto item, bool isBought) => RunAsync(async () =>
+    {
+        await Api.SetBoughtAsync(Id, item.Id, isBought);
+        await LoadAsync();
+    });
+
+    private Task RemoveAsync(ShoppingItemDto item) => RunAsync(async () =>
+    {
+        await Api.DeleteItemAsync(Id, item.Id);
+        await LoadAsync();
+    });
+}

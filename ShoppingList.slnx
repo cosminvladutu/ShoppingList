@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShoppingList.Contracts/ShoppingList.Contracts.csproj" />
+    <Project Path="src/ShoppingList.Api/ShoppingList.Api.csproj" />
+    <Project Path="src/ShoppingList.ServiceDefaults/ShoppingList.ServiceDefaults.csproj" />
+    <Project Path="src/ShoppingList.Web/ShoppingList.Web.csproj" />
+    <Project Path="src/ShoppingList.AppHost/ShoppingList.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShoppingList.Api.IntegrationTests/ShoppingList.Api.IntegrationTests.csproj" />
+    <Project Path="tests/ShoppingList.Api.UnitTests/ShoppingList.Api.UnitTests.csproj" />
+  </Folder>
+</Solution>
+
+
