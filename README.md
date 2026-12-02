@@ -8,6 +8,7 @@ A small shopping list demo app. Its **main aim is to show how to add an MCP (Mod
 - Show **CQS** and **vertical slicing** in a minimal API.
 - Show a decoupled Blazor UI, orchestrated with **.NET Aspire**.
 - Show unit and integration tests, including tests that drive the API through an MCP client.
+- Add and use **Scalar UI**, the replacement for Swagger UI, which is also pretty nice for testing your MCP servers.
 
 Features: create, rename and delete lists; add, edit, remove items; mark items as bought.
 
